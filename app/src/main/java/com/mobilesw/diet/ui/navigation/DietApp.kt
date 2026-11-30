@@ -59,7 +59,12 @@ fun DietApp(navController: NavHostController = rememberNavController()) {
             composable(Routes.RECORD) {
                 RecordScreen(
                     onBack = { navController.popBackStack() },
-                    onSaved = { navController.popBackStack() },
+                    // 저장하면 상세 화면으로 이동하고, 뒤로가기 시 기록 화면으로 돌아오지 않게 뺀다
+                    onSaved = { mealId ->
+                        navController.navigate(Routes.mealDetail(mealId)) {
+                            popUpTo(Routes.RECORD) { inclusive = true }
+                        }
+                    },
                 )
             }
             composable(

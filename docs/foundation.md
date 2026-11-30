@@ -66,8 +66,7 @@ IntakeAmount.parse("72.5")         // 섭취량 입력 검사: 1~2000g, 소수�
 
 **팀원 1: 식사 기록 기능** — `ui/screens/home`, `ui/screens/record`, `assets/foods.csv`
 - ~~영양소 계산~~ ✅ 완료 (아래 "영양소 계산과 표시" 참고)
-- 끼니 자동 추천: 식사 시간 → `MealType`
-- 식사 기록 화면: 사진 선택(Photo Picker), 날짜·시간, 끼니, 음식 검색, 섭취량, 영양소 미리보기, 저장
+- ~~식사 기록 화면~~ ✅ 완료 (`ui/screens/record`, 저장하면 `Routes.mealDetail(id)`로 이동)
 - 홈 화면: 오늘 섭취 열량과 탄·단·지, 오늘 먹은 끼니
 - ~~음식 데이터 약 100종으로 `foods.csv` 교체~~ ✅ 완료
 
