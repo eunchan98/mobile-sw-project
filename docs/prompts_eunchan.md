@@ -251,3 +251,11 @@
 > 커밋하고 push
 
 - 결과: 음식 데이터 100종 교체 작업을 `feature/data-foods`에 커밋하고 GitHub에 push
+
+## 37. PR 올리기
+
+> 지금 PR할거 다 PR해줘.
+
+- 결과: PR 2개 생성
+  - `feature/record-nutrition-calc` → `main`: 영양소 계산
+  - `feature/data-foods` → `main`: 음식 데이터 100종 (영양소 계산 커밋을 포함하므로 영양소 PR을 먼저 합친 뒤 합치도록 안내)
