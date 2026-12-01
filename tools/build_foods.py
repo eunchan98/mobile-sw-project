@@ -174,7 +174,9 @@ def main(src: str, out: str) -> None:
 
     if missing:
         sys.exit(f"원본에 없는 식품명: {missing}")
-    Path(out).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # Windows에서도 줄바꿈을 LF로 저장 (CRLF가 섞이면 git이 파일 전체를 바뀐 것으로 본다)
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
     print(f"\n{len(MENU)}종 저장: {out}")
     if fallback:
         print(f"성인 출처가 없어 다른 출처 값을 쓴 음식: {fallback}")
