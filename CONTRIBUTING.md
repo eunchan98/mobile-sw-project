@@ -50,7 +50,7 @@ git switch -c feature/record-food-search
 |---|---|
 | `common` | 테마, 공통 컴포넌트, 네비게이션 |
 | `data` | Room 엔티티·DAO, 음식 데이터, Repository |
-| `record` | 식사 기록 화면, 영양소 계산, 끼니 추천 |
+| `record` | 식사 기록 화면, 영양소 계산 |
 | `home` | 홈 화면 |
 | `list` | 식사 목록(달력), 상세 |
 | `analysis` | 분석 화면, 집계 |
