@@ -123,3 +123,55 @@
 
 - **작업 목적**: 상세 화면의 끼니 유형 태그 배경색을 `WatermelonPink`(`Color(0xFFFC6C85)`), 글자색을 흰색(`Color.White`)으로 변경하여 Figma "03 식사 상세" 디자인과 일치시키기 위함.
 - **구현 결과**: `MealDetailScreen.kt` 내 끼니 태그 색상 수정 완료 및 프롬프트 기록.
+
+---
+
+## 11. 달력 선택 날짜 하단 점 유지 및 숫자 위치 고정 수정 요청
+> MealListScreen의 달력에서 식사 기록이 있는 날짜를 선택하면 하단의 점이 사라지는 문제를 수정해 줘.
+> • 날짜 선택 여부와 관계없이 식사 기록이 있으면 분홍색 점 표시
+> • 선택된 날짜는 분홍색 원 중앙에 흰색 날짜 숫자 표시
+> • 점은 선택 원 바깥쪽 하단에 표시
+> • 선택 여부 및 식사 기록 유무에 따라 날짜 숫자의 위치가 달라지지 않도록 배치
+> • 첨부한 Figma 디자인 참고
+> • 기존 달력 기능 및 다른 UI는 변경하지 않기
+> 
+> 이번 작업에 사용한 프롬프트를 docs/prompts_nayoung.md에 추가해 줘.
+
+- **작업 목적**: 달력에서 식사 기록이 있는 날짜를 선택했을 때 하단 분홍색 점이 사라지던 문제를 수정하고, 선택 여부나 기록 유무에 관계없이 날짜 숫자 위치가 고정되도록 셀 레이아웃 재배치.
+- **구현 결과**: `MealListScreen.kt` 수정 완료 (선택 원 바깥쪽 하단에 독립된 점 배치, 고정 크기 Box로 숫자 위치 고정) 및 프롬프트 기록 완료.
+
+---
+
+## 12. 디버그용 임시 식사 데이터 및 Fallback 로직 제거 요청
+> MealListViewModel과 MealDetailViewModel에 남아 있는 디버그용 임시 식사 데이터 및 Fallback 로직을 제거해 줘.
+> 
+> - getSampleMealForDebug(), getSampleMealForTesting() 및 관련 호출 코드 제거
+> - Room DB에 실제 저장된 식사 기록만 조회하고 표시하도록 수정
+> - 식사 기록이 없는 날짜는 기존 빈 상태 UI 표시
+> - 존재하지 않는 식사 ID로 상세 화면에 접근하면 기존 예외 처리 방식 유지
+> - 임시 데이터 제거에 따라 관련 단위 테스트 수정
+> - BuildConfig.DEBUG 관련 설정 및 import가 더 이상 필요하지 않은 경우 다른 사용처를 확인한 후 제거
+> - 기존 UI 디자인 및 다른 기능은 변경하지 않기
+> 
+> 수정 후 단위 테스트와 빌드를 실행하고, 이번 조사 및 수정에 사용한 프롬프트 원문을 docs/prompts_nayoung.md에 기록해 줘.
+
+- **작업 목적**: `MealListViewModel` 및 `MealDetailViewModel`에 있던 디버그용 샘플 데이터 제공 함수(`getSampleMealForDebug`, `getSampleMealForTesting`) 및 관련 Fallback 로직을 완전히 제거하여 Room DB 기반의 실제 데이터만 조회 및 표시하도록 정리.
+- **구현 결과**: 두 뷰모델에서 디버그 샘플 코드 제거, 단위 테스트 수정 및 통과 확인, `docs/prompts_nayoung.md` 프롬프트 원문 기록 완료.
+
+---
+
+## 13. 공통 NutritionCalculator 및 NutritionFormatter 적용과 BuildConfig 제거 요청
+> 앞서 확인한 내용을 바탕으로 다음 사항을 수정해 줘.
+> 
+> - MealListScreen, MealDetailScreen 및 관련 ViewModel의 자체 영양소 계산 로직을 공통 NutritionCalculator로 대체
+> - 자체 포맷팅 로직을 공통 NutritionFormatter로 대체
+> - 날짜별 영양소 합계 계산에는 NutritionCalculator.forMeals() 활용
+> - 기존 Figma 기반 UI 디자인, 단위 표시 및 화면 동작 유지
+> - 프로젝트 내 BuildConfig 사용처가 없는 것을 확인한 후 app/build.gradle.kts의 buildConfig = true 설정 제거
+> - 변경된 로직에 맞게 관련 단위 테스트 수정
+> - 다른 팀원의 담당 화면 및 공통 유틸리티 코드는 수정하지 않기
+> 
+> 수정 후 단위 테스트와 Debug 빌드를 실행하고, 이번 확인 및 수정에 사용한 프롬프트 원문을 docs/prompts_nayoung.md에 기록해 줘.
+
+- **작업 목적**: `MealListScreen`, `MealDetailScreen` 및 관련 코드에서 수동으로 계산/포맷팅하던 영양소 로직을 팀원 1이 구현한 공통 `NutritionCalculator`(`forMeals`, `forMeal`, `forItem`) 및 `NutritionFormatter`(`kcal`, `macros`, `grams`)로 전면 대체하고, 불필요해진 `app/build.gradle.kts`의 `buildConfig = true` 설정을 제거.
+- **구현 결과**: `MealListScreen.kt`, `MealDetailScreen.kt` 수정 완료, `app/build.gradle.kts`에서 `buildConfig = true` 제거, 단위 테스트(40개) 성공 및 Debug 빌드 완료.

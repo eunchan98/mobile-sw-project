@@ -44,8 +44,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewmodel.initializer
 import coil3.compose.AsyncImage
 import com.mobilesw.diet.R
-import com.mobilesw.diet.domain.model.Nutrition
-import com.mobilesw.diet.domain.model.sum
+import com.mobilesw.diet.domain.NutritionCalculator
+import com.mobilesw.diet.domain.NutritionFormatter
 import com.mobilesw.diet.ui.appContainer
 import com.mobilesw.diet.ui.components.AppCard
 import com.mobilesw.diet.ui.components.LegendLabel
@@ -106,16 +106,8 @@ fun MealDetailScreen(
             .atZone(zone)
             .format(DateTimeFormatter.ofPattern("M월 d일 (E) HH:mm", Locale.KOREAN))
 
-        // 총 영양소 계산
-        val totalNutrition = items.map { item ->
-            val factor = item.item.grams / 100.0
-            Nutrition(
-                item.food.kcalPer100g * factor,
-                item.food.carbsPer100g * factor,
-                item.food.proteinPer100g * factor,
-                item.food.fatPer100g * factor,
-            )
-        }.sum()
+        // 총 영양소 계산 (NutritionCalculator 공통 함수 활용)
+        val totalNutrition = NutritionCalculator.forMeal(mealWithItems!!)
 
         LazyColumn(
             modifier = Modifier
@@ -194,15 +186,15 @@ fun MealDetailScreen(
             }
 
             item {
-                // 총 열량 및 탄단지 요약 카드
+                // 총 열량 및 탄단지 요약 카드 (NutritionFormatter 활용)
                 AppCard {
                     Text(
                         text = buildAnnotatedString {
                             withStyle(SpanStyle(fontSize = 32.sp, fontWeight = FontWeight.Bold)) {
-                                append("${totalNutrition.kcal.toInt()} ")
+                                append(NutritionFormatter.kcal(totalNutrition.kcal))
                             }
                             withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurfaceVariant)) {
-                                append("kcal 섭취")
+                                append(" kcal 섭취")
                             }
                         },
                         style = MaterialTheme.typography.headlineMedium,
@@ -214,19 +206,19 @@ fun MealDetailScreen(
                     ) {
                         MacroSummaryBox(
                             label = "탄수화물",
-                            value = "${totalNutrition.carbs.toInt()}g",
+                            value = NutritionFormatter.grams(totalNutrition.carbs),
                             dotColor = LimeGreen,
                             modifier = Modifier.weight(1f),
                         )
                         MacroSummaryBox(
                             label = "단백질",
-                            value = "${totalNutrition.protein.toInt()}g",
+                            value = NutritionFormatter.grams(totalNutrition.protein),
                             dotColor = WatermelonPink,
                             modifier = Modifier.weight(1f),
                         )
                         MacroSummaryBox(
                             label = "지방",
-                            value = "${totalNutrition.fat.toInt()}g",
+                            value = NutritionFormatter.grams(totalNutrition.fat),
                             dotColor = MintGreen,
                             modifier = Modifier.weight(1f),
                         )
@@ -246,11 +238,8 @@ fun MealDetailScreen(
             items(items, key = { it.item.id }) { itemWithFood ->
                 val food = itemWithFood.food
                 val grams = itemWithFood.item.grams
-                val factor = grams / 100.0
-                val itemKcal = (food.kcalPer100g * factor).toInt()
-                val itemCarbs = (food.carbsPer100g * factor).toInt()
-                val itemProtein = (food.proteinPer100g * factor).toInt()
-                val itemFat = (food.fatPer100g * factor).toInt()
+                // NutritionCalculator.forItem 활용
+                val itemNutrition = NutritionCalculator.forItem(itemWithFood)
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -275,13 +264,13 @@ fun MealDetailScreen(
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = "${grams.toInt()}g · 탄 ${itemCarbs}g 단 ${itemProtein}g 지 ${itemFat}g",
+                                text = "${NutritionFormatter.grams(grams)} · ${NutritionFormatter.macros(itemNutrition)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Text(
-                            text = "${itemKcal}kcal",
+                            text = "${NutritionFormatter.kcal(itemNutrition.kcal)}kcal",
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }

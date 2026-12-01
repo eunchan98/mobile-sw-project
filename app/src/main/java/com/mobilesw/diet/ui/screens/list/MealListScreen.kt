@@ -7,13 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -35,12 +34,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewmodel.initializer
 import com.mobilesw.diet.R
-import com.mobilesw.diet.domain.model.Nutrition
-import com.mobilesw.diet.domain.model.sum
+import com.mobilesw.diet.domain.NutritionCalculator
+import com.mobilesw.diet.domain.NutritionFormatter
 import com.mobilesw.diet.ui.appContainer
 import com.mobilesw.diet.ui.components.AppCard
 import com.mobilesw.diet.ui.components.MealCard
-import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -146,10 +144,6 @@ fun MealListScreen(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .wrapContentWidth(Alignment.CenterHorizontally)
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
                                         .clickable { viewModel.onSelectDate(date) },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -157,19 +151,32 @@ fun MealListScreen(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.Center,
                                     ) {
-                                        Text(
-                                            text = dayNumber.toString(),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        if (hasMeal && !isSelected) {
-                                            Spacer(Modifier.height(2.dp))
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(4.dp)
-                                                    .clip(CircleShape)
-                                                    .background(MaterialTheme.colorScheme.primary)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                text = dayNumber.toString(),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                             )
+                                        }
+                                        Spacer(Modifier.height(2.dp))
+                                        Box(
+                                            modifier = Modifier.size(4.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            if (hasMeal) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(4.dp)
+                                                        .clip(CircleShape)
+                                                        .background(MaterialTheme.colorScheme.primary)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -183,22 +190,11 @@ fun MealListScreen(
         }
 
         // 선택된 날짜 요약 헤더 및 식사 카드 목록
-        val dayNutrition = selectedDateMeals.map { meal ->
-            meal.items.map { item ->
-                val factor = item.item.grams / 100.0
-                Nutrition(
-                    item.food.kcalPer100g * factor,
-                    item.food.carbsPer100g * factor,
-                    item.food.proteinPer100g * factor,
-                    item.food.fatPer100g * factor,
-                )
-            }.sum()
-        }.sum()
+        val dayNutrition = NutritionCalculator.forMeals(selectedDateMeals)
 
-        val totalKcal = dayNutrition.kcal.toInt()
         val mealCount = selectedDateMeals.size
         val dateHeaderStr = selectedDate.format(DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREAN))
-        val summaryStr = "${NumberFormat.getNumberInstance().format(totalKcal)}kcal · ${mealCount}끼"
+        val summaryStr = "${NutritionFormatter.kcal(dayNutrition.kcal)}kcal · ${mealCount}끼"
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -249,18 +245,10 @@ fun MealListScreen(
                 items(selectedDateMeals, key = { it.meal.id }) { mealWithItems ->
                     val meal = mealWithItems.meal
                     val items = mealWithItems.items
-                    val nutrition = items.map { item ->
-                        val factor = item.item.grams / 100.0
-                        Nutrition(
-                            item.food.kcalPer100g * factor,
-                            item.food.carbsPer100g * factor,
-                            item.food.proteinPer100g * factor,
-                            item.food.fatPer100g * factor,
-                        )
-                    }.sum()
+                    val nutrition = NutritionCalculator.forMeal(mealWithItems)
 
                     val foodNames = items.joinToString(", ") { it.food.name }
-                    val macros = "탄 ${nutrition.carbs.toInt()}g · 단 ${nutrition.protein.toInt()}g · 지 ${nutrition.fat.toInt()}g"
+                    val macros = NutritionFormatter.macros(nutrition)
                     val timeStr = Instant.ofEpochMilli(meal.eatenAt)
                         .atZone(zone)
                         .toLocalTime()
@@ -271,7 +259,7 @@ fun MealListScreen(
                         time = timeStr,
                         foods = foodNames.ifEmpty { "음식 없음" },
                         macros = macros,
-                        kcal = nutrition.kcal.toInt().toString(),
+                        kcal = NutritionFormatter.kcal(nutrition.kcal),
                         photoUri = meal.photoUri,
                         onClick = { onMealClick(meal.id) },
                     )
