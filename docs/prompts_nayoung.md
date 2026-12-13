@@ -257,4 +257,19 @@
 > 사용한 프롬프트 원문과 구현 결과를 docs/prompts_nayoung.md에 누적 기록해 줘.
 
 - **작업 목적**: Figma "06 설정" 디자인에 맞춘 설정 화면(`SettingsScreen`) 구현. `README.md`, `docs/food-data.md` 등 프로젝트 실제 정보를 반영한 데이터 출처(식품의약품안전처 「전국통합식품영양성분정보(음식)표준데이터」 및 1일 영양성분 기준치 등) 명시 및 외부 브라우저 링크 열기 기능(`Intent.ACTION_VIEW`), 앱 정보(앱 이름, 버전, 음식 데이터 100종, 프로젝트명) 카드 구성.
-- **구현 결과**: `SettingsScreen.kt` 구현 완료, 단위 테스트 및 Debug 빌드 성공, `docs/prompts_nayoung.md` 프롬프트 원문 기록 완료.
+- **구현 결과**: `SettingsScreen.kt` 구현 완료, 단위 테스트 및 Debug 빌드 성공, `docs/prompts_nayoung.md` 프롬프트 기록 완료.
+
+---
+
+## 19. 식사 목록 화면 Compose UI 테스트(MealListScreenTest) 추가 요청
+> 기존 RecordScreenTest의 구조를 참고하여 식사 목록 화면의 Compose UI 테스트(MealListScreenTest)를 추가해줘.
+> 
+> 월간 달력에서 날짜를 선택했을 때 해당 날짜의 식사 목록과 총 열량 및 끼니 수 요약이 올바르게 표시되는지 검증해줘.
+> 기존 기능과 UI는 최대한 유지하고, 테스트 데이터는 실제 사용자 데이터와 분리해줘.
+> 
+> README.md 및 다른 팀원의 담당 코드는 수정하지 말아줘.
+> 
+> 작성 후 전체 단위 테스트와 Android Instrumented Test를 실행하고 결과를 알려줘. 이번 프롬프트는 docs/prompts_nayoung.md에 추가해줘.
+
+- **작업 목적**: `RecordScreenTest` 구조를 참고하여 식사 목록 화면(`MealListScreen`)의 Compose UI 테스트(`MealListScreenTest`) 작성. 월간 달력에서 날짜 선택 시 해당 날짜의 식사 카드 목록, 총 열량 및 끼니 수 요약이 올바르게 표시되는지 검증.
+- **구현 결과**: `MealListScreenTest.kt` 작성 완료, 전체 단위 테스트 및 계측 테스트 실행 결과 보고.
