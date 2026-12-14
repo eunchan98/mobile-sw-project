@@ -28,9 +28,9 @@ import java.time.temporal.ChronoUnit
 
 /** 식사 기록 화면 상태. */
 data class RecordUiState(
-    /** 식사 날짜. 오늘로 고정된다. */
+    /** 식사 날짜. 처음엔 오늘이고, 최근 7일(오늘 포함) 안에서 바꿀 수 있다. */
     val date: LocalDate,
-    /** 식사 시간. 처음엔 지금 시각이고, 지금보다 앞선 시각으로만 바꿀 수 있다. */
+    /** 식사 시간. 처음엔 지금 시각이다. 오늘이면 지금보다 앞선 시각만, 지난 날짜면 아무 시각이나 고를 수 있다. */
     val time: LocalTime,
     val photoUri: String? = null,
     /** 처음엔 선택 없음. 직접 골라야 저장할 수 있다. */
@@ -90,7 +90,30 @@ class RecordViewModel(
 
     fun onPhotoChange(uri: String?) = _state.update { it.copy(photoUri = uri) }
 
-    /** 오늘 [time]이 지금 시각 이전(같은 분 포함)인지. 시간 선택 창의 확인 버튼 활성화에 쓴다. */
+    /** 고를 수 있는 가장 이른 날짜 (오늘 포함 최근 [RECENT_DAYS]일). */
+    fun minDate(): LocalDate = now().toLocalDate().minusDays(RECENT_DAYS - 1)
+
+    /** [date]가 최근 [RECENT_DAYS]일(오늘 포함) 안인지. 날짜 선택 창에서 고를 수 있는 날짜에 쓴다. */
+    fun isDateAllowed(date: LocalDate): Boolean = date in minDate()..now().toLocalDate()
+
+    /**
+     * 범위 밖 날짜면 바꾸지 않고 false를 돌려준다.
+     * 오늘로 바꿨는데 이미 고른 시각이 지금보다 늦으면 시각을 지금으로 맞춘다.
+     */
+    fun onDateChange(date: LocalDate): Boolean {
+        if (!isDateAllowed(date)) {
+            _state.update { it.copy(message = DATE_RANGE_MESSAGE) }
+            return false
+        }
+        val now = now()
+        _state.update {
+            val time = if (LocalDateTime.of(date, it.time) > now) now.toLocalTime() else it.time
+            it.copy(date = date, time = time)
+        }
+        return true
+    }
+
+    /** 고른 날짜의 [time]이 지금 시각 이전(같은 분 포함)인지. 시간 선택 창의 확인 버튼 활성화에 쓴다. */
     fun isTimeAllowed(time: LocalTime): Boolean = LocalDateTime.of(_state.value.date, time) <= now()
 
     /** 지금보다 늦은 시각이면 바꾸지 않고 false를 돌려준다. */
@@ -153,6 +176,10 @@ class RecordViewModel(
         val current = _state.value
         val mealType = current.mealType ?: return
         if (!current.canSave) return
+        if (!isDateAllowed(current.date)) {
+            _state.update { it.copy(message = DATE_RANGE_MESSAGE) }
+            return
+        }
         val eatenAt = LocalDateTime.of(current.date, current.time)
         if (eatenAt > now()) {
             _state.update { it.copy(message = FUTURE_TIME_MESSAGE) }
@@ -177,6 +204,9 @@ class RecordViewModel(
     companion object {
         const val SEARCH_DELAY_MS = 200L
         const val SEARCH_LIMIT = 8
+        /** 날짜를 고를 수 있는 기간 (오늘 포함). */
+        const val RECENT_DAYS = 7L
+        const val DATE_RANGE_MESSAGE = "최근 7일 안의 날짜만 고를 수 있어요"
         const val FUTURE_TIME_MESSAGE = "지금보다 늦은 시각은 고를 수 없어요"
         const val OVER_LIMIT_MESSAGE = "같은 음식은 합쳐서 최대 2,000g까지 기록할 수 있어요"
         const val SAVE_FAILED_MESSAGE = "저장하지 못했어요. 다시 시도해 주세요"

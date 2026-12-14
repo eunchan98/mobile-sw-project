@@ -39,7 +39,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -84,7 +88,10 @@ import com.mobilesw.diet.ui.theme.MintSoft
 import com.mobilesw.diet.ui.theme.ProteinColor
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /** 식사 기록(입력) 화면 (담당: 팀원 1). Figma "04 식사 기록". */
@@ -100,6 +107,7 @@ fun RecordScreen(
     val snackbar = remember { SnackbarHostState() }
 
     var showPhotoDialog by remember { mutableStateOf(false) }
+    var showDateDialog by remember { mutableStateOf(false) }
     var showTimeDialog by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
     // 카메라가 사진을 쓰는 중인 파일 (화면 회전에도 유지)
@@ -145,6 +153,7 @@ fun RecordScreen(
         RecordContent(
             state = state,
             onPhotoClick = { showPhotoDialog = true },
+            onDateClick = { showDateDialog = true },
             onTimeClick = { showTimeDialog = true },
             onMealTypeSelect = viewModel::onMealTypeSelect,
             onQueryChange = viewModel::onQueryChange,
@@ -181,6 +190,14 @@ fun RecordScreen(
             onDismiss = { showPhotoDialog = false },
         )
     }
+    if (showDateDialog) {
+        MealDateDialog(
+            initial = state.date,
+            isAllowed = viewModel::isDateAllowed,
+            onConfirm = { if (viewModel.onDateChange(it)) showDateDialog = false },
+            onDismiss = { showDateDialog = false },
+        )
+    }
     if (showTimeDialog) {
         MealTimeDialog(
             initial = state.time,
@@ -214,6 +231,7 @@ private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
 internal fun RecordContent(
     state: RecordUiState,
     onPhotoClick: () -> Unit,
+    onDateClick: () -> Unit,
     onTimeClick: () -> Unit,
     onMealTypeSelect: (MealType) -> Unit,
     onQueryChange: (String) -> Unit,
@@ -235,8 +253,8 @@ internal fun RecordContent(
         PhotoBox(photoUri = state.photoUri, onClick = onPhotoClick)
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Section("날짜 (오늘)", Modifier.weight(1f)) {
-                FieldBox(icon = R.drawable.ic_calendar, text = state.date.format(dateFormat), onClick = null)
+            Section("날짜", Modifier.weight(1f)) {
+                FieldBox(icon = R.drawable.ic_calendar, text = state.date.format(dateFormat), onClick = onDateClick)
             }
             Section("시간", Modifier.weight(1f)) {
                 FieldBox(icon = R.drawable.ic_clock, text = state.time.format(timeFormat), onClick = onTimeClick)
@@ -535,6 +553,44 @@ private fun PhotoSourceDialog(
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text("취소") } },
     )
+}
+
+/** DatePicker가 쓰는 UTC 자정 기준 밀리초 <-> LocalDate */
+private fun LocalDate.toPickerMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+private fun Long.toPickerDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+
+/** 식사 날짜 선택. 최근 7일(오늘 포함) 밖의 날짜는 흐리게 표시되어 고를 수 없다. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MealDateDialog(
+    initial: LocalDate,
+    isAllowed: (LocalDate) -> Boolean,
+    onConfirm: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val selectableDates = remember {
+        object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = isAllowed(utcTimeMillis.toPickerDate())
+        }
+    }
+    val pickerState = rememberDatePickerState(
+        initialSelectedDateMillis = initial.toPickerMillis(),
+        selectableDates = selectableDates,
+    )
+    val picked = pickerState.selectedDateMillis?.toPickerDate()
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { picked?.let(onConfirm) }, enabled = picked != null) { Text("확인") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("취소") } },
+    ) {
+        DatePicker(
+            state = pickerState,
+            title = { Text("식사 날짜", modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)) },
+            showModeToggle = false,
+        )
+    }
 }
 
 /** 식사 시간 선택. 지금보다 늦은 시각을 고르면 경고 문구가 뜨고 확인 버튼이 꺼진다. */
