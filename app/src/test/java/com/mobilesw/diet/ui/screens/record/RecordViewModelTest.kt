@@ -80,6 +80,60 @@ class RecordViewModelTest {
     }
 
     @Test
+    fun 날짜는_오늘을_포함한_최근_7일_안에서만_고를_수_있다() {
+        val vm = viewModel()
+
+        // 지금 2026-11-30 → 11/24 ~ 11/30
+        assertEquals(LocalDate.of(2026, 11, 24), vm.minDate())
+        assertTrue(vm.isDateAllowed(LocalDate.of(2026, 11, 24)))
+        assertTrue(vm.isDateAllowed(LocalDate.of(2026, 11, 30)))
+        assertFalse(vm.isDateAllowed(LocalDate.of(2026, 11, 23)))
+        assertFalse(vm.isDateAllowed(LocalDate.of(2026, 12, 1)))
+
+        assertTrue(vm.onDateChange(LocalDate.of(2026, 11, 27)))
+        assertEquals(LocalDate.of(2026, 11, 27), vm.state.value.date)
+
+        assertFalse(vm.onDateChange(LocalDate.of(2026, 11, 23)))
+        assertEquals(LocalDate.of(2026, 11, 27), vm.state.value.date)
+        assertEquals(RecordViewModel.DATE_RANGE_MESSAGE, vm.state.value.message)
+    }
+
+    @Test
+    fun 지난_날짜는_지금보다_늦은_시각도_고를_수_있고_오늘로_돌아오면_시각을_지금으로_맞춘다() {
+        val vm = viewModel()
+
+        vm.onDateChange(LocalDate.of(2026, 11, 29))
+        assertTrue(vm.isTimeAllowed(LocalTime.of(23, 59)))
+        assertTrue(vm.onTimeChange(LocalTime.of(19, 30)))
+
+        // 어제 19:30 → 오늘로 바꾸면 아직 오지 않은 시각이라 지금(13:05)으로 맞춘다
+        vm.onDateChange(LocalDate.of(2026, 11, 30))
+        assertEquals(LocalTime.of(13, 5), vm.state.value.time)
+
+        // 오늘 이전 시각은 날짜를 바꿔도 그대로 유지
+        vm.onTimeChange(LocalTime.of(8, 0))
+        vm.onDateChange(LocalDate.of(2026, 11, 28))
+        assertEquals(LocalTime.of(8, 0), vm.state.value.time)
+    }
+
+    @Test
+    fun 지난_날짜로_저장하면_그_날짜와_시각으로_저장된다() = test {
+        val vm = viewModel()
+        vm.onDateChange(LocalDate.of(2026, 11, 28))
+        vm.onTimeChange(LocalTime.of(19, 30))
+        vm.onMealTypeSelect(MealType.DINNER)
+        vm.onFoodSelect(foods[0])
+        vm.onGramsChange("200")
+        vm.onAddFood()
+
+        vm.onSave()
+        advanceUntilIdle()
+
+        val meal = saved.single().first
+        assertEquals(LocalDateTime.of(2026, 11, 28, 19, 30).atZone(zone).toInstant().toEpochMilli(), meal.eatenAt)
+    }
+
+    @Test
     fun 검색해서_고른_음식과_섭취량을_추가하면_목록과_합계에_반영된다() = test {
         val vm = viewModel()
 
